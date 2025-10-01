@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Frutiger Aero Desktop</title>
+    <style>
+        html, body {
+            background-color: rgb(7, 133, 210);
+            color: white;
+            font-family: 'Consolas', 'Menlo', 'Monaco', monospace;
+            font-size: 14px;
+            margin: 0;
+            overflow: hidden;
+            height: 100%;
+        }
+
+        .desktop-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1.5fr;
+            grid-template-rows: 1fr 1fr 1fr 1fr;
+            gap: 8px;
+            height: 100vh;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+
+        .grid-item {
+            background-color: #0785D2;
+            border: 1px solid #FFF;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .window-header {
+            background-color: #00A6F0;
+            padding: 4px 8px;
+            text-transform: uppercase;
+            font-weight: bold;
+            border-bottom: 1px solid #FFF;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .window-header .title { flex-grow: 1; }
+        .window-header .close-icon { font-weight: bold; cursor: pointer; }
+
+        .item-main-image, .item-middle-image, .item-right-image { padding: 0; }
+
+        .item-main-image img, .item-middle-image img, .item-right-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 0.7s ease-in-out;
+        }
+
+        .item-main-image { grid-column: 1 / 2; grid-row: 1 / 4; }
+        .item-audio { grid-column: 2 / 5; grid-row: 1 / 2; }
+        .item-calendar { grid-column: 2 / 5; grid-row: 2 / 3; }
+        .item-log { grid-column: 2 / 3; grid-row: 3 / 4; }
+        .item-middle-image { grid-column: 3 / 4; grid-row: 3 / 4; }
+        .item-right-image { grid-column: 4 / 5; grid-row: 3 / 5; }
+        .item-words { grid-column: 1 / 2; grid-row: 4 / 5; }
+        .item-world-clock { grid-column: 2 / 4; grid-row: 4 / 5; }
+
+        .audio-visualizer {
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            height: 100%; padding: 10px;
+        }
+        
+        .audio-visualizer p { margin-top: 0; }
+        .audio-visualizer .bars {
+            width: 90%; height: 60px;
+            background-image: url('visualizer-bars.svg');
+            background-repeat: no-repeat; background-position: center; background-size: contain;
+        }
+
+        .calendar-content {
+            display: flex; justify-content: space-around; align-items: center;
+            flex-grow: 1; padding: 10px;
+        }
+
+        .calendar-time { font-size: 2.5em; font-weight: bold; letter-spacing: 2px; }
+        .calendar-date .day { font-size: 1.8em; font-weight: bold; }
+        .calendar-date .month { font-size: 1.2em; display: block; text-align: right; }
+        .calendar-grid table { text-align: right; border-spacing: 5px; }
+
+        .log-content {
+            padding: 10px; font-size: 0.8em; line-height: 1.5;
+            height: 100%; overflow-y: scroll;
+            -ms-overflow-style: none; scrollbar-width: none;
+        }
+        .log-content::-webkit-scrollbar { display: none; }
+
+        .words-content {
+            display: flex; justify-content: space-around; padding: 10px;
+        }
+        .words-content .column {
+            display: flex; flex-direction: column; line-height: 1.6;
+        }
+
+        .world-clock-content {
+            display: flex; justify-content: space-around; align-items: center; height: 100%;
+        }
+        .clock { text-align: center; }
+        .clock .city { text-transform: uppercase; display: block; font-size: 1.2em; }
+        .clock .time { font-size: 2.5em; font-weight: bold; display: block; letter-spacing: 2px; }
+        .clock .date { display: block; }
+        
+        #floating-window {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); width: 350px; height: 250px; z-index: 1000;
+        }
+        #floating-window .window-header { cursor: move; }
+        #floating-window .floating-content { padding: 15px; text-align: center; }
+
+        .bubble {
+            position: fixed;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.8), rgba(255,255,255,0.2));
+            border-radius: 50%;
+            pointer-events: none;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+            animation: bubble-animation 1.5s ease-out forwards;
+            z-index: 9999;
+        }
+
+        @keyframes bubble-animation {
+            from {
+                transform: scale(0.1) translateY(0);
+                opacity: 1;
+            }
+            to {
+                transform: scale(1.5) translateY(-100px);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="desktop-grid">
+        <div class="grid-item item-main-image">
+            <div class="window-header"><span class="title">NIGHTLIFE</span><span class="close-icon">X</span></div>
+            <img id="image1" src="" alt="Nature and Cityscape">
+        </div>
+        <div class="grid-item item-audio">
+            <div class="window-header"><span class="title">AUDIO</span><span class="close-icon">X</span></div>
+            <div class="audio-visualizer"><p>No audio playing.</p><div class="bars"></div></div>
+        </div>
+        <div class="grid-item item-calendar">
+            <div class="window-header"><span class="title">CALENDAR</span><span class="close-icon">X</span></div>
+            <div class="calendar-content">
+                <div class="calendar-time"><span id="calendar-time"></span></div>
+                <div class="calendar-date"><span class="day" id="calendar-day"></span><span class="month" id="calendar-month"></span></div>
+                <div class="calendar-grid"><table id="calendar-grid-table"></table></div>
+            </div>
+        </div>
+        <div class="grid-item item-log">
+            <div class="window-header"><span class="title">LOG</span><span class="close-icon">X</span></div>
+            <div class="log-content" id="log-content"></div>
+        </div>
+        <div class="grid-item item-middle-image">
+            <div class="window-header"><span class="title">&lt;3</span><span class="close-icon">X</span></div>
+            <img id="image2" src="" alt="Green field and city">
+        </div>
+        <div class="grid-item item-right-image">
+            <div class="window-header"><span class="title">CITY</span><span class="close-icon">X</span></div>
+            <img id="image3" src="" alt="Green field with Earth in the sky">
+        </div>
+        <div class="grid-item item-words">
+            <div class="window-header"><span class="title">DATA</span><span class="close-icon">X</span></div>
+             <div class="words-content">
+                <div class="column"><span>cross</span><span>budget</span><span>gloves</span><span>idless</span><span>horn</span></div>
+                <div class="column"><span>brumal</span><span>cauliflower</span><span>champs</span><span>consumedly</span><span>abridged</span></div>
+                <div class="column"><span>aged</span><span>drill</span><span>bleed</span><span>officially</span><span>crinoid</span></div>
+            </div>
+        </div>
+        <div class="grid-item item-world-clock">
+            <div class="window-header"><span class="title">WORLD CLOCK</span><span class="close-icon">X</span></div>
+            <div class="world-clock-content">
+                <div class="clock">
+                    <span class="city">home</span><span class="time" id="home-time"></span><span class="date" id="home-date"></span>
+                </div>
+                <div class="clock">
+                    <span class="city">???</span><span class="time" id="other-time"></span><span class="date" id="other-date"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="floating-window" class="grid-item">
+        <div class="window-header" id="floating-header">
+            <span class="title">FLOATING WINDOW</span><span class="close-icon">X</span>
+        </div>
+        <div class="floating-content">
+            <p>This window is draggable!</p><p>Grab it by the header to move it around the screen.</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const images = [
+                'images/1.jpg', 'images/2.jpg', 'images/3.jpg', 
+                'images/4.jpg', 'images/5.jpg', 'images/6.jpg'
+            ];
+            const imageElements = [
+                document.getElementById('image1'), document.getElementById('image2'), document.getElementById('image3')
+            ];
+            let currentImageSources = ["", "", ""];
+
+            function scheduleImageRotation(imgEl, index) {
+                const availableImages = images.filter(img => !currentImageSources.includes(img) || images.length <= 3);
+                const newImage = availableImages[Math.floor(Math.random() * availableImages.length)];
+                
+                if (imgEl && newImage) {
+                    imgEl.style.opacity = '0';
+                    setTimeout(() => {
+                        imgEl.src = newImage;
+                        currentImageSources[index] = newImage;
+                        imgEl.style.opacity = '1';
+                    }, 700);
+                }
+                
+                const randomDelay = Math.random() * 8000 + 2000;
+                setTimeout(() => scheduleImageRotation(imgEl, index), randomDelay);
+            }
+
+            images.slice(0, 3).forEach((img, index) => {
+                imageElements[index].src = img;
+                currentImageSources[index] = img;
+                scheduleImageRotation(imageElements[index], index);
+            });
+
+            const calendarTimeEl = document.getElementById('calendar-time');
+            const calendarDayEl = document.getElementById('calendar-day');
+            const calendarMonthEl = document.getElementById('calendar-month');
+            const homeTimeEl = document.getElementById('home-time');
+            const homeDateEl = document.getElementById('home-date');
+            const otherTimeEl = document.getElementById('other-time');
+            const otherDateEl = document.getElementById('other-date');
+
+            function updateTime() {
+                const now = new Date();
+                const otherTimeZone = new Date(now.getTime() + (4 * 60 * 60 * 1000));
+                calendarTimeEl.textContent = now.toLocaleTimeString();
+                calendarDayEl.textContent = now.getDate().toString().padStart(2, '0');
+                calendarMonthEl.textContent = now.toLocaleString('en-US', { month: 'long' });
+                homeTimeEl.textContent = now.toLocaleTimeString();
+                homeDateEl.textContent = now.toLocaleString('en-US', { day: 'numeric', month: 'long' });
+                otherTimeEl.textContent = otherTimeZone.toLocaleTimeString();
+                otherDateEl.textContent = otherTimeZone.toLocaleString('en-US', { day: 'numeric', month: 'long' });
+            }
+            
+            function updateCalendarGrid(year, month) {
+                const table = document.getElementById('calendar-grid-table');
+                const today = new Date();
+                table.innerHTML = '';
+                const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                let date = 1;
+                for (let i = 0; i < 6; i++) {
+                    let row = document.createElement('tr');
+                    for (let j = 0; j < 7; j++) {
+                        let cell = document.createElement('td');
+                        if (i === 0 && j < firstDay) {
+                            cell.textContent = "";
+                        } else if (date > daysInMonth) {
+                            break;
+                        } else {
+                            cell.textContent = date;
+                            if (date === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
+                                cell.style.fontWeight = 'bold';
+                                cell.style.color = '#7CFC00';
+                            }
+                            date++;
+                        }
+                        row.appendChild(cell);
+                    }
+                    table.appendChild(row);
+                    if (date > daysInMonth) break;
+                }
+            }
+            
+            const now = new Date();
+            updateTime();
+            updateCalendarGrid(now.getFullYear(), now.getMonth());
+            setInterval(updateTime, 1000);
+
+            const logContentEl = document.getElementById('log-content');
+            const logMessages = [
+                'System check: OK', 'Network connection established.', 'Runtime Broker initialized.', 'Session Manager started.',
+                'Querying DNS server...', 'DHCP client registered.', 'Frame Host loaded.', 'Interrupts handled.',
+                'Event Log service running.', 'Updating security policies...', 'Loading user profile...', 'Checking for updates...'
+            ];
+            
+            function addLogMessage() {
+                const newLog = document.createElement('div');
+                const timestamp = new Date().toLocaleTimeString();
+                const randomId = Math.floor(100000 + Math.random() * 900000);
+                const randomMessage = logMessages[Math.floor(Math.random() * logMessages.length)];
+                newLog.textContent = `${timestamp}  ${randomId}    ${randomMessage}`;
+                logContentEl.appendChild(newLog);
+                logContentEl.scrollTop = logContentEl.scrollHeight;
+            }
+            setInterval(addLogMessage, 2500);
+
+            const floatingWindow = document.getElementById('floating-window');
+            const header = document.getElementById('floating-header');
+            let isDragging = false, offsetX, offsetY;
+            header.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                offsetX = e.clientX - floatingWindow.offsetLeft;
+                offsetY = e.clientY - floatingWindow.offsetTop;
+                header.style.cursor = 'grabbing';
+            });
+            document.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    floatingWindow.style.left = `${e.clientX - offsetX}px`;
+                    floatingWindow.style.top = `${e.clientY - offsetY}px`;
+                }
+            });
+            document.addEventListener('mouseup', () => { isDragging = false; header.style.cursor = 'move'; });
+        });
+
+        let bubbleTimeout;
+        document.addEventListener('mousemove', function(e) {
+            clearTimeout(bubbleTimeout);
+            bubbleTimeout = setTimeout(() => {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                document.body.appendChild(bubble);
+
+                const size = Math.random() * 20 + 10;
+                bubble.style.width = size + 'px';
+                bubble.style.height = size + 'px';
+                bubble.style.left = (e.clientX - size / 2) + 'px';
+                bubble.style.top = (e.clientY - size / 2) + 'px';
+
+                setTimeout(() => {
+                    bubble.remove();
+                }, 1500);
+            }, 50);
+        });
+    </script>
+</body>
+</html>
